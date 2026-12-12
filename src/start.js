@@ -1,7 +1,7 @@
 // ===== GLOBAL HACKER :: boot, title screen, character creation =====
 const Start = {
   boot(){
-    const lines = ['GH-OS v4.2.0 (simulation build)','[ OK ] mounting encrypted volume ........ /vault','[ OK ] loading fictional world model ..... 10 nations, 28 orgs, 10 crews','[ OK ] spinning up darknet index ......... DARKNET SEARCH','[ OK ] terminal subsystem ................ tty0 tty1','[ !! ] reminder: everything here is fiction. no real systems are touched.','','> welcome back, operator.'];
+    const lines = ['GH-OS v5.0','[ OK ] connecting to darknet ...','[ OK ] loading world: 14 countries, 43 targets, 10 crews','[ !! ] this is a game. nothing real gets hacked.','','> press any key'];
     $('#app').innerHTML = `<div class="title-screen"><pre class="boot" id="boot"></pre></div>`;
     let i = 0; const el = $('#boot'); let skip = false;
     const done = () => { if (skip) return; skip = true; window.removeEventListener('keydown', done); this.title(); };
@@ -15,7 +15,7 @@ const Start = {
     $('#app').innerHTML = `<div class="title-screen"><div class="tbox">
       <div><div class="muted mono small"><span class="dot"></span>SECURE CHANNEL ESTABLISHED</div>
         <div class="logo-big" style="margin-top:14px">GLOBAL<br><i>HACKER</i></div>
-        <p class="tagline">Build an organization from a single laptop into a global cyber power. Defend nations, or rule the underground. Every system, target and dollar here is fictional.</p>
+        <p class="tagline">Start with one laptop. Hack your way to the top. Hero or criminal: your call.</p>
         <div class="row">${last !== null && SaveManager.meta(last) ? `<button class="btn pri big" id="cont">Resume · ${esc(SaveManager.meta(last).alias)}</button>` : ''}<button class="btn ${last !== null && SaveManager.meta(last) ? '' : 'pri'} big" id="newg">New game</button><button class="btn big" id="imp">Import save</button></div>
         ${ok ? '' : '<p class="w small" style="margin-top:14px">Browser storage is blocked here, so saves will not persist between sessions. Use Settings → Export to keep a save code.</p>'}
       </div>
@@ -37,32 +37,28 @@ const Start = {
   loadSlot(i){ if (SaveManager.load(i)) enterGame(); else toast('Could not load that slot.', 'danger'); },
 
   create(slot){
-    const st = {slot, step:0, alias:'', org:'', avatar:AVATARS[0], logo:{glyph:LOGO_GLYPHS[0], color:LOGO_COLORS[0]}, country:'arv', city:COUNTRY.arv.cities[0], spec:'net', personality:'methodical', alignment:0, campaign:null, mode:'career'};
-    const steps = ['Identity','Origin','Profile','Path'];
+    const st = {slot, step:0, alias:'', org:'', avatar:AVATARS[0], logo:{glyph:LOGO_GLYPHS[0], color:LOGO_COLORS[0]}, country:'usa', city:COUNTRY.usa.cities[0], spec:'net', personality:'methodical', alignment:0, campaign:null, mode:'career'};
+    const steps = ['Who are you?','Where are you from?','Your style','Pick a side'];
     const draw = () => {
       const s = st.step;
       let body = '';
       if (s === 0) body = `<div class="grid g2"><div>
           <div class="fld"><label class="f" for="alias">Hacker alias</label><input class="inp mono" id="alias" maxlength="18" value="${esc(st.alias)}" placeholder="e.g. NIGHTJAR"></div>
-          <div class="fld"><label class="f" for="org">Organization name</label><input class="inp" id="org" maxlength="28" value="${esc(st.org)}" placeholder="e.g. Obsidian Lattice"></div>
+          <div class="fld"><label class="f" for="org">Crew name</label><input class="inp" id="org" maxlength="28" value="${esc(st.org)}" placeholder="e.g. Obsidian Lattice"></div>
           <div class="fld"><label class="f">Avatar</label><div class="glyphs" id="avs">${AVATARS.map(a => `<button data-a="${a}" class="${a === st.avatar ? 'on' : ''}">${a}</button>`).join('')}</div></div></div>
-        <div><div class="fld"><label class="f">Organization logo</label><div class="glyphs" id="lgs">${LOGO_GLYPHS.map(a => `<button data-g="${a}" class="${a === st.logo.glyph ? 'on' : ''}">${a}</button>`).join('')}</div></div>
+        <div><div class="fld"><label class="f">Crew logo</label><div class="glyphs" id="lgs">${LOGO_GLYPHS.map(a => `<button data-g="${a}" class="${a === st.logo.glyph ? 'on' : ''}">${a}</button>`).join('')}</div></div>
           <div class="fld"><label class="f">Logo color</label><div class="swatches" id="lcs">${LOGO_COLORS.map(c => `<button data-c="${c}" style="background:${c}" class="${c === st.logo.color ? 'on' : ''}" aria-label="color ${c}"></button>`).join('')}</div></div>
-          <div class="card row" style="margin-top:20px"><div class="logo-prev" style="color:${st.logo.color};border-color:${st.logo.color}55">${st.logo.glyph}</div><div><b id="pv-org">${esc(st.org || 'Your organization')}</b><div class="muted small mono" id="pv-al">operated by ${esc(st.alias || '???')}</div></div></div></div></div>`;
-      if (s === 1) { const c = COUNTRY[st.country]; body = `<div class="grid g2"><div><label class="f">Country of origin (fictional)</label><div class="choice c2">${COUNTRIES.map(k => `<button class="opt ${k.id === st.country ? 'on' : ''}" data-cty="${k.id}"><b>${k.name}</b><span>${k.bloc}</span></button>`).join('')}</div></div>
-        <div><div class="card"><h3>${c.name} <span class="tag">${c.bloc}</span></h3><p class="small" style="margin-top:0">${c.blurb}</p>
-          ${[['Government stability', c.stability], ['Cybersecurity rating', c.cyber], ['Economic strength', c.economy], ['Technology', c.tech], ['Intelligence capability', c.intel], ['Infrastructure importance', c.infra], ['Political tension', c.tension]].map(([l, v]) => `<div class="kv"><span>${l}</span><b class="mono">${v}</b></div>${pct(v, l.includes('tension') ? 'd' : 'b')}`).join('')}
-          <div class="fld" style="margin-top:14px"><label class="f" for="city">Starting location</label><select class="inp" id="city">${c.cities.map(x => `<option ${x === st.city ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div></div></div>`; }
-      if (s === 2) body = `<div class="fld"><label class="f">Preferred specialization (starts at level 1)</label><div class="choice c5">${SKILLS.map(k => `<button class="opt ${k.id === st.spec ? 'on' : ''}" data-sp="${k.id}"><b>${k.name}</b><span>${k.desc}</span></button>`).join('')}</div></div>
-        <div class="fld"><label class="f">Initial personality</label><div class="choice c2" style="grid-template-columns:repeat(4,minmax(0,1fr))">${PERSONALITIES.map(k => `<button class="opt ${k.id === st.personality ? 'on' : ''}" data-pe="${k.id}"><b>${k.name}</b><span>${k.desc}</span></button>`).join('')}</div></div>
-        <div class="fld"><label class="f" for="align">Moral alignment: <b id="alv">${alignLabel(st.alignment)}</b></label><input type="range" id="align" min="-100" max="100" value="${st.alignment}"><div class="row muted small"><span>Ruthless</span><span class="sp"></span><span>Principled</span></div></div>`;
-      if (s === 3) body = `<p class="muted" style="margin-top:0">Choose your path. This decides your missions, enemies, economy and endings. Your alignment leans <b>${st.alignment >= 0 ? 'Good' : 'Evil'}</b>, but the choice is yours.</p>
-        <div class="camp"><button class="campc good ${st.campaign === 'good' ? 'on' : ''}" data-cp="good"><span class="tag b">GOOD</span><h2>National Cyber Intelligence</h2><p class="muted">Join ${COUNTRY[st.country].name}'s cyber command as a contractor. Defend infrastructure, hunt foreign threats, protect citizens.</p><ul><li>Government contracts and retainers</li><li>Trust, credibility and civilian protection</li><li>Junior Analyst → International Cyber Intelligence Leader</li></ul></button>
-          <button class="campc evil ${st.campaign === 'evil' ? 'on' : ''}" data-cp="evil"><span class="tag d">EVIL</span><h2>Underground Cyber Syndicate</h2><p class="muted">Go independent. Take black-market contracts, outmaneuver rival crews, and keep your exposure low.</p><ul><li>Broker contracts and informant income</li><li>Underground rep, influence, fear and exposure</li><li>Independent Hacker → Global Underground Power</li></ul></button></div>
-        <div class="fld" style="margin-top:18px"><label class="f">Game mode</label><div class="choice c3">${MODES.map(k => `<button class="opt ${k.id === st.mode ? 'on' : ''}" data-md="${k.id}"><b>${k.name}</b><span>${k.desc}</span></button>`).join('')}</div><p class="muted small">Challenge mode (timed puzzles) is always available from the Missions page.</p></div>`;
-      $('#app').innerHTML = `<div class="title-screen" style="place-items:start center"><div class="wiz"><div class="row"><div><div class="muted mono small">NEW OPERATOR · STEP ${s + 1}/4 · SLOT ${slot + 1}</div><h1 style="font-size:24px;margin-top:4px">${steps[s]}</h1></div><span class="sp"></span><button class="btn sm" id="cancel">Back to title</button></div>
+          </div></div>`;
+      if (s === 1) { const c = COUNTRY[st.country]; body = `<div class="choice c3" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${COUNTRIES.map(k => `<button class="opt ${k.id === st.country ? 'on' : ''}" data-cty="${k.id}"><b>${k.name}</b><span>${k.bloc}</span></button>`).join('')}</div>
+        <div class="card row" style="margin-top:14px"><div class="sp"><b>${c.name}</b><div class="muted small">${c.blurb}</div></div><select class="inp" id="city" style="width:auto">${c.cities.map(x => `<option ${x === st.city ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`; }
+      if (s === 2) body = `<div class="fld"><label class="f">Best skill</label><div class="choice c5">${SKILLS.map(k => `<button class="opt ${k.id === st.spec ? 'on' : ''}" data-sp="${k.id}"><b>${k.name}</b></button>`).join('')}</div></div>
+        <div class="fld"><label class="f">Personality</label><div class="choice c2" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${PERSONALITIES.map(k => `<button class="opt ${k.id === st.personality ? 'on' : ''}" data-pe="${k.id}"><b>${k.name}</b><span>${k.desc}</span></button>`).join('')}</div></div>`;
+      if (s === 3) body = `<div class="camp"><button class="campc good ${st.campaign === 'good' ? 'on' : ''}" data-cp="good"><span class="tag b">GOOD</span><h2>Cyber Defender</h2><p class="muted">Work for ${COUNTRY[st.country].name}. Stop hackers, protect banks and power grids.</p></button>
+          <button class="campc evil ${st.campaign === 'evil' ? 'on' : ''}" data-cp="evil"><span class="tag d">EVIL</span><h2>Underground Hacker</h2><p class="muted">Work for yourself. Rob banks, steal data, build a crime empire. Don't get caught.</p></button></div>
+        <div class="row small" style="margin-top:16px"><span class="muted">Mode:</span>${MODES.map(k => `<button class="btn sm ${k.id === st.mode ? 'pri' : ''}" data-md="${k.id}" title="${k.desc}">${k.name}</button>`).join('')}<span class="muted">${MODES.find(k => k.id === st.mode).desc}</span></div>`;
+      $('#app').innerHTML = `<div class="title-screen" style="place-items:start center"><div class="wiz"><div class="row"><div><div class="muted mono small">STEP ${s + 1} / 4</div><h1 style="font-size:24px;margin-top:4px">${steps[s]}</h1></div><span class="sp"></span><button class="btn sm" id="cancel">Back to title</button></div>
         <div class="steps" style="margin-top:14px">${steps.map((_, i) => `<i class="${i <= s ? 'on' : ''}"></i>`).join('')}</div>${body}
-        <div class="row" style="margin-top:22px"><button class="btn" id="prev" ${s === 0 ? 'disabled' : ''}>← Back</button><span class="sp"></span><span class="w small" id="err"></span><button class="btn pri big" id="next">${s === 3 ? 'Initialize operator ▶' : 'Next →'}</button></div></div></div>`;
+        <div class="row" style="margin-top:22px"><button class="btn" id="prev" ${s === 0 ? 'disabled' : ''}>← Back</button><span class="sp"></span><span class="w small" id="err"></span><button class="btn pri big" id="next">${s === 3 ? 'Start playing ▶' : 'Next →'}</button></div></div></div>`;
       bind();
     };
     const bind = () => {
@@ -74,7 +70,7 @@ const Start = {
         if (st.step === 3) { if (!st.campaign) return err('Pick a path: Good or Evil.'); const g = newGame({...st, alias:st.alias.trim(), org:st.org.trim()}); SaveManager.save(slot); enterGame(true); return; }
         st.step++; draw();
       };
-      const a = $('#alias'); if (a) { a.oninput = () => { st.alias = a.value; $('#pv-al').textContent = 'operated by ' + (a.value || '???'); }; $('#org').oninput = e => { st.org = e.target.value; $('#pv-org').textContent = e.target.value || 'Your organization'; }; if (!st.alias) a.focus(); }
+      const a = $('#alias'); if (a) { a.oninput = () => { st.alias = a.value;  }; $('#org').oninput = e => { st.org = e.target.value;  }; if (!st.alias) a.focus(); }
       $$('[data-a]').forEach(b => b.onclick = () => { st.avatar = b.dataset.a; draw(); });
       $$('[data-g]').forEach(b => b.onclick = () => { st.logo.glyph = b.dataset.g; draw(); });
       $$('[data-c]').forEach(b => b.onclick = () => { st.logo.color = b.dataset.c; draw(); });
@@ -94,8 +90,7 @@ function alignLabel(v){ return v <= -60 ? 'Ruthless' : v <= -20 ? 'Pragmatic' : 
 function enterGame(fresh){
   UI.inOp = false; UI.page = 'dashboard'; UI.shell(); startClock();
   const h = (location.hash || '').slice(1); UI.go(Pages[h] && !fresh ? h : 'dashboard');
-  if (fresh) setTimeout(() => modal(`<div class="muted mono small">${isGood() ? 'NATIONAL CYBER COMMAND · CLEARANCE GRANTED' : 'UNDERGROUND RELAY · CONNECTION ESTABLISHED'}</div><h2 style="margin-top:6px">Welcome, ${esc(S.player.alias)}.</h2>
-    <p class="muted">You start with ${fmt(S.money)}, a single workstation and no crew. Here's how to begin:</p>
-    <div class="kv"><span>1. Missions</span><b>Pick a contract and play its challenges</b></div><div class="kv"><span>2. Hacker Browser</span><b>Search targets, buy intel, run recon</b></div><div class="kv"><span>3. Terminal</span><b>Free-type for fun, or type "help"</b></div><div class="kv"><span>4. Skill Tree</span><b>Spend your skill point</b></div><div class="kv"><span>Time</span><b>Runs on its own. Pause from the top bar.</b></div>
-    <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn pri" onclick="closeModal();UI.go('missions')">Open Missions</button></div>`), 300);
+  if (fresh) setTimeout(() => modal(`<div class="result"><div style="font-size:44px">⌨</div><h2>Welcome, ${esc(S.player.alias)}.</h2>
+    <p class="muted" style="font-size:16px">Pick a job. Smash the keyboard to hack.<br>Earn money, level up, hire a crew.</p>
+    <button class="btn pri big" onclick="closeModal();UI.go('missions')">Show me a job ▶</button></div>`), 300);
 }

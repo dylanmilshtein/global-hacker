@@ -24,11 +24,11 @@ const Browser = {
   title(url){
     if (url.startsWith('site://')) { const t = TARGET[url.slice(7)]; return t ? t.name : 'Not found'; }
     if (url.startsWith('crew://')) { const r = RIVAL[url.slice(7)]; return r ? r.name : 'Not found'; }
-    return ({'darknet://search':'DARKNET SEARCH','darknet://market':'Darknet Market','news://nexuswire':'Nexus Wire','hacker.network://jobs':'HACKER NETWORK','darknet://history':'History','darknet://favorites':'Favorites','me://org':S.player.org})[url.split('?')[0]] || url;
+    return ({'darknet://search':'DARKNET SEARCH','darknet://market':'Darknet Market','news://cnm':'CNM News','hacker.network://jobs':'HACKER NETWORK','darknet://history':'History','darknet://favorites':'Favorites','me://org':S.player.org})[url.split('?')[0]] || url;
   },
   page(el){
     this.ensure(); if (this.pending) { const p = this.pending; this.pending = null; setTimeout(() => this.open(p), 0); }
-    el.innerHTML = `<div class="ph"><div><h1>Hacker Browser</h1><p>Your window into a fictional darknet. Every site here is simulated inside the game.</p></div><span class="sp"></span>
+    el.innerHTML = `<div class="ph"><div><h1>Hacker Browser</h1><p>Search for a target, open it, buy intel or find a job there.</p></div><span class="sp"></span>
       <button class="btn sm" id="bterm">${this.split ? 'Hide terminal' : 'Open terminal alongside'}</button></div>
       <div class="bsplit ${this.split ? 'two' : ''}"><div class="bwin ${this.min ? 'min' : ''}" id="bwin"></div><div id="bside"></div></div>`;
     $('#bterm').onclick = () => { this.split = !this.split; UI.go('browser'); };
@@ -44,7 +44,7 @@ const Browser = {
     w.innerHTML = `<div class="tabs">${tabs.map(t => `<div class="tab ${t.id === cur.id ? 'on' : ''} ${t.pin ? 'pin' : ''}" data-id="${t.id}" title="${esc(this.title(t.url))}"><span>${t.pin ? '📌' : this.icon(t.url)}</span><span class="tt">${esc(this.title(t.url))}</span>${t.pin ? '' : `<button class="x" data-close="${t.id}" aria-label="Close tab">×</button>`}</div>`).join('')}<button class="newtab" id="newtab" title="New tab">+</button><span class="sp"></span><button class="newtab" id="bmin" title="${this.min ? 'Restore' : 'Minimize'}">${this.min ? '▢' : '–'}</button></div>
       <div class="addr"><button class="nb" id="bhome" title="Search home">⌂</button><button class="nb" id="breload" title="Reload">↻</button><span class="lock">◈ SIM</span><form id="aform"><input id="aurl" value="${esc(cur.url)}" spellcheck="false" aria-label="Address"></form>
         <button class="nb ${isFav ? 'on' : ''}" id="bfav" title="Favorite">${isFav ? '★' : '☆'}</button><button class="nb ${cur.pin ? 'on' : ''}" id="bpin" title="Pin tab">📌</button><button class="nb" id="bhist" title="History">⟲</button></div>
-      <div class="favbar">${b.fav.map(u => `<button data-go="${esc(u)}">${this.icon(u)} ${esc(this.title(u))}</button>`).join('')}<button data-go="news://nexuswire">📰 Nexus Wire</button><button data-go="hacker.network://jobs">⊕ Hacker Network</button><button data-go="darknet://favorites">★ All favorites</button></div>
+      <div class="favbar">${b.fav.map(u => `<button data-go="${esc(u)}">${this.icon(u)} ${esc(this.title(u))}</button>`).join('')}<button data-go="news://cnm">📰 CNM News</button><button data-go="hacker.network://jobs">⊕ Hacker Network</button><button data-go="darknet://favorites">★ All favorites</button></div>
       <div class="bview" id="bview">${loading ? '<div class="bload"></div>' : ''}</div>`;
     $$('.tab', w).forEach(t => t.onclick = e => { if (e.target.dataset.close) return; b.active = t.dataset.id; this.draw(); });
     $$('[data-close]', w).forEach(x => x.onclick = () => this.close(x.dataset.close));
@@ -67,7 +67,7 @@ const Browser = {
     if (base.startsWith('site://')) return TARGET[base.slice(7)] ? this.site(v, base.slice(7)) : this.notFound(v, url);
     if (base.startsWith('crew://')) return RIVAL[base.slice(7)] ? this.crew(v, base.slice(7)) : this.notFound(v, url);
     if (base === 'darknet://market') { v.insertAdjacentHTML('beforeend', '<div class="site"></div>'); Pages.market(v.lastChild, true); return; }
-    if (base === 'news://nexuswire') return this.news(v);
+    if (base === 'news://cnm') return this.news(v);
     if (base === 'hacker.network://jobs') { v.insertAdjacentHTML('beforeend', '<div class="site"></div>'); Pages.recruitment(v.lastChild, true); return; }
     if (base === 'me://org') { v.insertAdjacentHTML('beforeend', '<div class="site"></div>'); Pages.organization(v.lastChild); return; }
     if (base === 'darknet://history') { v.insertAdjacentHTML('beforeend', `<div class="site"><h2>History</h2><div class="feed" style="max-height:none;margin-top:10px">${S.browser.hist.map(h => `<div><em>D${h.d}</em><a href="#" data-u="${esc(h.url)}">${esc(h.title)}</a><span class="muted mono small">${esc(h.url)}</span></div>`).join('') || '<p class="muted">Empty.</p>'}</div><button class="btn sm" id="hclr" style="margin-top:10px">Clear history</button></div>`); $$('[data-u]', v).forEach(a => a.onclick = e => { e.preventDefault(); go(a.dataset.u, false); }); $('#hclr').onclick = () => { S.browser.hist = []; this.draw(); }; return; }
@@ -120,7 +120,7 @@ const Browser = {
       <div class="card"><h3>Public board</h3><p class="mono small muted">${pick([`"${r.name} doesn't negotiate with amateurs."`, `"Recruiting. Serious operators only."`, `"We saw what ${esc(S.player.org)} did. Not bad."`, `"Our ${r.spec.toLowerCase()} speaks for itself."`])}</p><button class="btn" onclick="UI.go('rivals')">Manage relations →</button></div></div></div>`);
   },
   news(v){
-    v.insertAdjacentHTML('beforeend', `<div class="site"><div class="site-hd"><div class="site-logo" style="color:var(--t)">NW</div><div><h2 style="font-size:26px;font-family:Georgia,serif">Nexus Wire</h2><div class="muted small">Global newswire · Sim day ${S.day}</div></div></div>
+    v.insertAdjacentHTML('beforeend', `<div class="site"><div class="site-hd"><div class="site-logo" style="color:var(--t)">CNM</div><div><h2 style="font-size:26px;font-family:Georgia,serif">CNM News</h2><div class="muted small">Global newswire · Sim day ${S.day}</div></div></div>
       ${S.world.news.map((n, i) => `<div style="padding:12px 0;border-bottom:1px solid var(--line)"><div class="muted small mono">DAY ${n.d} · ${esc(n.src)}</div><div style="font-size:${i === 0 ? 20 : 15}px;font-family:Georgia,serif;margin-top:4px">${esc(n.t)}</div></div>`).join('')}</div>`);
   }
 };

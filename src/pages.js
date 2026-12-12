@@ -6,7 +6,8 @@ const Pages = {
     const rk = rankIndex(); const nextR = RANK_LEVELS[rk + 1];
     const rec = S.missions.slice().sort((a, b) => Math.abs(a.diff - (1 + p.level / 3)) - Math.abs(b.diff - (1 + p.level / 3))).slice(0, 3);
     const repRows = good ? [['Government trust', 'trust'], ['Public reputation', 'public'], ['International credibility', 'cred'], ['Intelligence success', 'success'], ['Civilian protection', 'civil']] : [['Underground reputation', 'under'], ['Criminal influence', 'influence'], ['Fear', 'fear'], ['Exposure risk', 'exposure']];
-    el.innerHTML = `<div class="hero ${good ? '' : 'evil'}"><div class="ava" style="color:${p.logo.color}">${p.avatar}</div>
+    const ns = nextStep();
+    el.innerHTML = `<div class="nextstep"><span class="ic">➜</span><div class="sp"><div class="muted small">NEXT STEP</div><b>${ns[0]}</b></div><button class="btn pri" id="nsgo">${ns[1]}</button></div><div class="hero ${good ? '' : 'evil'}"><div class="ava" style="color:${p.logo.color}">${p.avatar}</div>
         <div><div class="muted mono small">${good ? 'NATIONAL CYBER COMMAND' : 'UNDERGROUND NETWORK'} · ${COUNTRY[p.country].name.toUpperCase()} · ${esc(p.city.toUpperCase())}</div><h1 style="font-size:28px;margin:2px 0">${esc(p.alias)}</h1>
           <div class="row"><span class="tag ${good ? 'b' : 'd'}">${rankName()}</span><span class="muted">${esc(p.org)} <span style="color:${p.logo.color}">${p.logo.glyph}</span></span><span class="tag">${MODES.find(m => m.id === S.mode).name} mode</span></div>
           <div class="row small muted" style="margin-top:8px">LV ${p.level} · ${p.xp}/${xpNeed(p.level)} XP <div style="width:160px">${pct(p.xp / xpNeed(p.level) * 100, 'b')}</div>${nextR ? `next rank at LV ${nextR}` : 'top rank reached'}</div></div>
@@ -22,9 +23,10 @@ const Pages = {
           <div class="kv" style="margin-top:6px"><span>Missions</span><b class="mono">${S.stats.ok}✓ ${S.stats.partial}~ ${S.stats.fail}✕</b></div></div>
         <div class="card"><h3>${good ? 'National security status' : 'Heat monitor'}</h3>${good ? this.natStatus() : this.heat()}</div></div>
       <div class="grid g2" style="margin-top:14px">
-        <div class="card"><h3>Global events <span class="sp"></span><button class="btn sm" onclick="Browser.pending='news://nexuswire';UI.go('browser')">Open Nexus Wire</button></h3><div class="feed">${S.world.news.slice(0, 12).map(n => `<div><em>D${n.d}</em><span><span class="${n.kind === 'crisis' || n.kind === 'war' ? 'w' : n.kind === 'rival' ? 'd' : 'bl'}">${esc(n.src)}</span> · ${esc(n.t)}</span></div>`).join('')}</div></div>
+        <div class="card"><h3>Global events <span class="sp"></span><button class="btn sm" onclick="Browser.pending='news://cnm';UI.go('browser')">Open news</button></h3><div class="feed">${S.world.news.slice(0, 12).map(n => `<div><em>D${n.d}</em><span><span class="${n.kind === 'crisis' || n.kind === 'war' ? 'w' : n.kind === 'rival' ? 'd' : 'bl'}">${esc(n.src)}</span> · ${esc(n.t)}</span></div>`).join('')}</div></div>
         <div class="card"><h3>Recent activity</h3><div class="feed">${S.log.slice(0, 14).map(l => `<div><em>D${l.d}</em><span>${esc(l.t)}</span></div>`).join('')}</div></div></div>`;
     $$('.mrow', el).forEach(r => r.onclick = () => this.briefing(S.missions.find(m => m.id === r.dataset.m)));
+    $('#nsgo').onclick = ns[2];
   },
   natStatus(){ const c = S.world.countries[S.player.country]; const hot = TARGETS.filter(t => t.c === S.player.country); return `<div class="kv"><span>Stability</span><b>${Math.round(c.stability)}</b></div>${pct(c.stability, 'b')}<div class="kv"><span>Tension</span><b>${Math.round(c.tension)}</b></div>${pct(c.tension, 'd')}
     <div style="margin-top:8px">${hot.map(t => `<div class="kv"><span>${t.name}</span><b class="${S.tstate[t.id].status === 'Compromised' ? 'd' : S.tstate[t.id].status === 'Elevated' ? 'w' : 'g'} small">${S.tstate[t.id].status}</b></div>`).join('')}</div>`; },
@@ -34,7 +36,7 @@ const Pages = {
 
   // ---------- MISSIONS ----------
   missions(el){
-    el.innerHTML = `<div class="ph"><div><h1>Missions</h1><p>${isGood() ? 'Government taskings and contracts' : 'Contracts from brokers and fixers'}. The board refreshes daily and reacts to world events.</p></div><span class="sp"></span><button class="btn" id="arcade">Challenge mode</button></div>
+    el.innerHTML = `<div class="ph"><div><h1>Missions</h1><p>Pick a job. Easy ones have fewer ▮ bars.</p></div><span class="sp"></span><button class="btn" id="arcade">Challenge mode</button></div>
       <div class="grid g2"><div class="card"><h3>Open contracts (${S.missions.length})</h3>${S.missions.map(m => this.mrow(m)).join('') || '<div class="empty">No contracts. Wait for the next day.</div>'}</div>
       <div><div class="card"><h3>Active operations (delegated)</h3>${S.delegated.length ? S.delegated.map(d => `<div class="kv"><span>${esc(d.m.name)}</span><b class="mono">done day ${d.done}</b></div>`).join('') : '<p class="muted small">Delegate a mission to your crew from its briefing.</p>'}</div>
       <div class="card" style="margin-top:14px"><h3>Completed</h3><div class="scroll"><table class="tbl"><thead><tr><th>Day</th><th>Mission</th><th>Result</th><th>Score</th><th>Payout</th></tr></thead><tbody>${S.done.slice(0, 15).map(d => `<tr><td class="mono">${d.day}</td><td>${esc(d.name)}</td><td><span class="tag ${d.outcome === 'success' ? 'g' : d.outcome === 'partial' ? 'w' : 'd'}">${d.outcome}</span></td><td class="mono">${d.score}</td><td class="mono ${d.money < 0 ? 'd' : 'g'}">${fmt(d.money)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">None yet.</td></tr>'}</tbody></table></div></div></div></div>`;
@@ -46,19 +48,21 @@ const Pages = {
     const t = TARGET[m.target]; let ap = 'balanced'; const team = [];
     const avail = S.employees.filter(e => !e.busy);
     const draw = () => {
-      const md = modal(`<div class="muted mono small">${m.cat.toUpperCase()} · ISSUED BY ${esc(m.issuer).toUpperCase()}</div><h2 style="margin-top:4px">${esc(m.name)}</h2><p class="muted">${esc(m.desc)}</p>
-        <div class="grid g2"><div>${[['Target', `<a href="#" id="bt">${t.name}</a>`], ['Country', COUNTRY[t.c].name], ['Difficulty', diffBar(m.diff)], ['Required skills', m.sk.map(s => `${SKILL[s].short} ${S.player.skills[s]}`).join(' · ')], ['Estimated duration', m.hours + ' h'], ['Your intel', intelLevel(m.target) + '/3 (+' + intelLevel(m.target) * 3 + ' score)']].map(([k, v]) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`).join('')}</div>
-          <div>${[['Potential reward', `<span class="g">${fmt(m.reward)}</span>`], ['XP', m.xp], ['Expires', 'day ' + m.expires]].map(([k, v]) => `<div class="kv"><span>${k}</span><b class="mono">${v}</b></div>`).join('')}<p class="small w" style="margin:8px 0 0">${esc(m.cons)}</p></div></div>
-        <h4 style="margin:16px 0 8px;font-size:13px" class="muted">OBJECTIVES</h4>${m.ch.map((c, i) => `<div class="kv"><span>${i + 1}. ${CH_INFO[c].icon} ${CH_INFO[c].name}</span><b class="small muted">${CH_INFO[c].brief}</b></div>`).join('')}
-        <h4 style="margin:16px 0 8px;font-size:13px" class="muted">APPROACH</h4><div class="choice c3">${APPROACHES.map(a => `<button class="opt ${a.id === ap ? 'on' : ''}" data-ap="${a.id}"><b>${a.name}</b><span>${a.desc}</span></button>`).join('')}</div>
-        <h4 style="margin:16px 0 8px;font-size:13px" class="muted">TEAM (${team.length}/2)</h4>${avail.length ? `<div class="choice c3">${avail.map(e => `<button class="opt ${team.includes(e.id) ? 'on' : ''}" data-tm="${e.id}"><b>${esc(e.alias)}</b><span>${e.roleName} · skill ${e.skill}${m.sk.includes(e.role) ? ' · <b class="g">matches</b>' : ''}</span></button>`).join('')}</div>` : `<p class="muted small">No available crew. Hire specialists in Recruitment to add score bonuses and unlock delegation.</p>`}
-        <div class="row" style="margin-top:18px"><button class="btn" data-x>Close</button><span class="sp"></span>${team.length ? '<button class="btn blue" id="dlg">Delegate to team</button>' : ''}<button class="btn pri big" id="launch">Launch operation ▶</button></div>`, 'wide');
+      const md = modal(`<div class="muted small">${esc(m.issuer)}</div><h2 style="margin-top:4px">${esc(m.name)}</h2><p style="margin:6px 0 0">${esc(m.desc)}</p>
+        <div class="pills"><div class="pill"><span>Target</span><b style="font-size:14px">${esc(t.name)}</b><div class="muted small">${COUNTRY[t.c].name}</div></div><div class="pill"><span>Difficulty</span><b>${diffBar(m.diff)}</b></div><div class="pill"><span>Reward</span><b class="g">${fmt(m.reward)}</b></div><div class="pill"><span>Stages</span><b>${m.ch.map(c => CH_INFO[c].icon).join(' ')}</b></div></div>
+        <p class="small muted" style="margin:0">${m.ch.map((c, i) => `${i + 1}. ${c === 'breach' ? (isGood() ? 'Counter-hack' : 'Hack in') : CH_INFO[c].name}`).join('  ·  ')}</p>
+        <details class="adv"><summary>Options: approach${avail.length ? ', team' : ''}, intel</summary>
+          <div class="choice c3" style="margin-top:8px">${APPROACHES.map(a => `<button class="opt ${a.id === ap ? 'on' : ''}" data-ap="${a.id}"><b>${a.name}</b><span>${a.desc}</span></button>`).join('')}</div>
+          ${avail.length ? `<p class="small muted" style="margin:12px 0 6px">Bring up to 2 crew (adds score):</p><div class="choice c3">${avail.map(e => `<button class="opt ${team.includes(e.id) ? 'on' : ''}" data-tm="${e.id}"><b>${esc(e.alias)}</b><span>${e.roleName} · skill ${e.skill}</span></button>`).join('')}</div>` : ''}
+          <p class="small muted" style="margin:12px 0 0">Intel on this target: ${intelLevel(m.target)}/3 (each level = +3 score). <a href="#" id="bt">Buy intel in the browser</a></p></details>
+        <div class="row" style="margin-top:18px"><button class="btn" data-x>Close</button><span class="sp"></span>${team.length ? '<button class="btn blue" id="dlg">Let the team do it</button>' : ''}<button class="btn pri big" id="launch">START HACK ▶</button></div>`);
       md.querySelector('[data-x]').onclick = closeModal;
       md.querySelector('#bt').onclick = e => { e.preventDefault(); closeModal(); Browser.pending = 'site://' + t.id; UI.go('browser'); };
+      const det = md.querySelector('details'); if (UI.briefOpen) det.open = true; det.ontoggle = () => UI.briefOpen = det.open;
       $$('[data-ap]', md).forEach(b => b.onclick = () => { ap = b.dataset.ap; draw(); });
       $$('[data-tm]', md).forEach(b => b.onclick = () => { const i = team.indexOf(b.dataset.tm); if (i >= 0) team.splice(i, 1); else if (team.length < 2) team.push(b.dataset.tm); draw(); });
-      md.querySelector('#launch').onclick = () => { closeModal(); Op.start(m, ap, team.slice()); };
-      const dl = md.querySelector('#dlg'); if (dl) dl.onclick = () => { delegate(m, team.slice(), ap); closeModal(); toast('Operation delegated to the team.', 'ok'); UI.refresh(); };
+      md.querySelector('#launch').onclick = () => { closeModal(); UI.briefOpen = false; Op.start(m, ap, team.slice()); };
+      const dl = md.querySelector('#dlg'); if (dl) dl.onclick = () => { delegate(m, team.slice(), ap); closeModal(); toast('The team is on it. Results in a few days.', 'ok'); UI.refresh(); };
     };
     draw();
   },
@@ -70,13 +74,13 @@ const Pages = {
       <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" data-x>Close</button></div>`, 'wide');
     let d = 2; $$('[data-d]', md).forEach(b => b.onclick = () => { d = +b.dataset.d; $$('[data-d]', md).forEach(x => x.classList.toggle('on', x === b)); });
     md.querySelector('[data-x]').onclick = closeModal;
-    $$('[data-ct]', md).forEach(b => b.onclick = () => { closeModal(); const types = b.dataset.ct === 'gauntlet' ? shuffle(Object.keys(CH_INFO)).slice(0, 5) : [b.dataset.ct]; Op.start({id:'arcade', name:b.dataset.ct === 'gauntlet' ? 'Gauntlet' : CH_INFO[types[0]].name, ch:types, diff:d, target:'gnb', sk:[], arcade:true}, 'balanced', []); });
+    $$('[data-ct]', md).forEach(b => b.onclick = () => { closeModal(); const types = b.dataset.ct === 'gauntlet' ? shuffle(Object.keys(CH_INFO)).slice(0, 5) : [b.dataset.ct]; Op.start({id:'arcade', name:b.dataset.ct === 'gauntlet' ? 'Gauntlet' : CH_INFO[types[0]].name, ch:types, diff:d, target:'ciri', sk:[], arcade:true}, 'balanced', []); });
   },
 
   // ---------- SKILLS ----------
   skills(el){
     const p = S.player;
-    el.innerHTML = `<div class="ph"><div><h1>Skill Tree</h1><p>${p.sp} skill point(s) available. You earn 2 per level. Higher tiers need a higher player level.</p></div></div>
+    el.innerHTML = `<div class="ph"><div><h1>Skill Tree</h1><p>${p.sp} point(s) to spend. Each skill gives you more time in its puzzles.</p></div></div>
       <div class="skt">${SKILLS.map(s => { const lv = p.skills[s.id]; const need = skillReqLevel(lv + 1); const can = lv < 5 && p.sp > 0 && p.level >= need;
         return `<div class="skc"><div class="row"><b>${s.name}</b><span class="sp"></span><span class="tag ${lv ? 'g' : ''}">LV ${lv}/5</span></div><div class="pips">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</div><p class="muted small" style="margin:0 0 8px">${s.desc}</p>
           <p class="small" style="margin:0 0 8px">+${lv * 6}% time on ${Object.entries(CH_INFO).filter(([, c]) => c.sk === s.id).map(([, c]) => c.name).join(', ') || 'related challenges'}${lv >= 3 ? ' · <span class="g">tier-3 assist unlocked</span>' : ''}</p>
@@ -124,7 +128,7 @@ const Pages = {
   // ---------- INTELLIGENCE ----------
   intelligence(el){
     const rows = TARGETS.slice().sort((a, b) => intelLevel(b.id) - intelLevel(a.id) || b.imp - a.imp);
-    el.innerHTML = `<div class="ph"><div><h1>Intelligence</h1><p>Dossiers on every indexed organization. Intel reveals weaknesses and adds +3 score per level to missions on that target.</p></div></div>
+    el.innerHTML = `<div class="ph"><div><h1>Intelligence</h1><p>Buy intel on a target to make missions there easier (+3 score per level).</p></div></div>
       <div class="card"><div class="scroll"><table class="tbl click"><thead><tr><th>Organization</th><th>Country</th><th>Industry</th><th>Security</th><th>Status</th><th>Intel</th><th></th></tr></thead><tbody>${rows.map(t => `<tr data-t="${t.id}"><td><b>${t.name}</b></td><td class="small">${COUNTRY[t.c].name}</td><td class="small">${INDUSTRIES[t.t]}</td><td><span class="tag ${secCls(S.tstate[t.id].sec)}">${Math.round(S.tstate[t.id].sec)}</span></td><td class="small">${S.tstate[t.id].status}</td><td class="mono">${'■'.repeat(intelLevel(t.id))}${'□'.repeat(3 - intelLevel(t.id))}</td><td><button class="btn sm blue" data-bi="${t.id}" ${intelLevel(t.id) >= 3 ? 'disabled' : ''}>${intelLevel(t.id) >= 3 ? 'Complete' : fmt(intelCost(t.id))}</button></td></tr>`).join('')}</tbody></table></div></div>`;
     $$('tr[data-t]', el).forEach(r => r.onclick = e => { if (e.target.dataset.bi) return; Browser.pending = 'site://' + r.dataset.t; UI.go('browser'); });
     $$('[data-bi]', el).forEach(b => b.onclick = () => act(buyIntel(b.dataset.bi), 'Intel acquired.'));
@@ -133,26 +137,26 @@ const Pages = {
   // ---------- MAP ----------
   map(el, sel){
     sel = sel || UI.mapSel || S.player.country; UI.mapSel = sel; const c = COUNTRY[sel], w = S.world.countries[sel];
-    const center = k => { const pts = k.poly.split(' ').map(p => p.split(',').map(Number)); return [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length]; };
-    el.innerHTML = `<div class="ph"><div><h1>Global Map</h1><p>A fictional world of ${COUNTRIES.length} nations in three blocs. Tensions and stability drift every day.</p></div></div>
-      <div class="grid" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)"><div class="wmap"><svg viewBox="60 40 880 330">
-        <defs><pattern id="gp" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#0f1822"/></pattern></defs><rect x="0" y="0" width="1000" height="420" fill="url(#gp)"/>
-        ${TENSIONS.map(([a, b]) => { const [x1, y1] = center(COUNTRY[a]), [x2, y2] = center(COUNTRY[b]); const tv = (S.world.countries[a].tension + S.world.countries[b].tension) / 2; return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${tv > 65 ? '#FF4057' : '#FFB020'}" stroke-width="${1 + tv / 40}" stroke-dasharray="6 6" opacity=".6"><animate attributeName="stroke-dashoffset" values="0;-24" dur="1.2s" repeatCount="indefinite"/></line>`; }).join('')}
-        ${COUNTRIES.map(k => { const [x, y] = center(k); const st = S.world.countries[k.id]; return `<polygon class="cty ${k.id === sel ? 'sel' : ''}" data-c="${k.id}" points="${k.poly}" fill="${k.color}" fill-opacity="${0.15 + st.tension / 250}"/><text x="${x}" y="${y}" fill="#E8EDF4" font-size="11" text-anchor="middle" font-family="Inter" pointer-events="none">${k.name.split(' ')[0]}</text>${k.id === S.player.country ? `<circle cx="${x}" cy="${y + 12}" r="4" fill="#00FF9C"><animate attributeName="r" values="3;6;3" dur="2s" repeatCount="indefinite"/></circle>` : ''}`; }).join('')}
-      </svg><div class="row small muted" style="padding:8px 12px"><span><span class="dot b"></span>Atlantic Concord</span><span><span class="dot d"></span>Eastern Compact</span><span><span class="dot w"></span>Pacific Sphere</span><span>dashed lines: active rivalries</span></div></div>
+    let dots = ''; for (let x = 70; x < 1000; x += 22) for (let y = 50; y < 420; y += 22) dots += `<circle cx="${x}" cy="${y}" r="1" fill="#16222f"/>`;
+    el.innerHTML = `<div class="ph"><div><h1>World Map</h1><p>Click a country. Red lines = rivalries.</p></div></div>
+      <div class="grid mapgrid"><div class="wmap"><svg viewBox="60 40 940 380">${dots}
+        
+        ${TENSIONS.map(([a, b]) => { const A = COUNTRY[a], B = COUNTRY[b]; const tv = (S.world.countries[a].tension + S.world.countries[b].tension) / 2; return `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="${tv > 65 ? '#FF4057' : '#FFB020'}" stroke-width="${1 + tv / 50}" stroke-dasharray="5 5" opacity=".55"><animate attributeName="stroke-dashoffset" values="0;-20" dur="1.2s" repeatCount="indefinite"/></line>`; }).join('')}
+        ${COUNTRIES.map(k => { const st = S.world.countries[k.id]; const r = 10 + k.economy / 10; return `<g class="cn" data-c="${k.id}"><circle cx="${k.x}" cy="${k.y}" r="${r + 8}" fill="${k.color}" opacity="${st.tension / 400}"/><circle class="core" cx="${k.x}" cy="${k.y}" r="${r}" fill="${k.color}" fill-opacity=".25" stroke="${k.id === sel ? '#fff' : k.color}" stroke-width="${k.id === sel ? 2.5 : 1.2}"/>${k.id === S.player.country ? `<circle cx="${k.x}" cy="${k.y}" r="4" fill="#00FF9C"><animate attributeName="r" values="3;6;3" dur="2s" repeatCount="indefinite"/></circle>` : ''}<text x="${k.x}" y="${k.y + r + 13}" fill="#E8EDF4" font-size="19" text-anchor="middle" font-family="Inter">${k.name}</text></g>`; }).join('')}
+      </svg><div class="row small muted" style="padding:8px 12px"><span><span class="dot b"></span>Western Alliance</span><span><span class="dot d"></span>Eastern Bloc</span><span><span class="dot w"></span>Non-aligned</span><span><span class="dot"></span>You</span></div></div>
       <div class="card"><h3>${c.name} <span class="tag">${c.bloc}</span></h3><p class="small" style="margin-top:0">${c.blurb}</p>
-        ${[['Government stability', w.stability, 'b'], ['Cybersecurity rating', c.cyber, 'b'], ['Economic strength', c.economy, 'b'], ['Technological development', c.tech, 'b'], ['Intelligence capabilities', c.intel, 'b'], ['Infrastructure importance', c.infra, 'b'], ['Political tension', w.tension, 'd']].map(([l, v, cl]) => `<div class="kv"><span>${l}</span><b class="mono">${Math.round(v)}</b></div>${pct(v, cl)}`).join('')}
-        <div class="kv" style="margin-top:6px"><span>Relations</span><b class="small">${TENSIONS.filter(p => p.includes(sel)).map(p => 'rival of ' + COUNTRY[p[0] === sel ? p[1] : p[0]].name.split(' ')[0]).join(', ') || 'calm'}</b></div>
-        <h3 style="margin-top:12px">Major organizations</h3>${TARGETS.filter(t => t.c === sel).map(t => `<div class="kv"><a href="#" data-t="${t.id}">${t.name}</a><b class="small">${S.tstate[t.id].status}</b></div>`).join('')}
+        ${[['Stability', w.stability, 'b'], ['Cyber defense', c.cyber, 'b'], ['Economy', c.economy, 'b'], ['Tension', w.tension, 'd']].map(([l, v, cl]) => `<div class="kv"><span>${l}</span><b class="mono">${Math.round(v)}</b></div>${pct(v, cl)}`).join('')}
+        <div class="kv" style="margin-top:6px"><span>Rivals</span><b class="small">${TENSIONS.filter(p => p.includes(sel)).map(p => COUNTRY[p[0] === sel ? p[1] : p[0]].name).join(', ') || 'none'}</b></div>
+        <h3 style="margin-top:12px">Targets here</h3>${TARGETS.filter(t => t.c === sel).map(t => `<div class="kv"><a href="#" data-t="${t.id}">${t.name}</a><b class="small">${S.tstate[t.id].status}</b></div>`).join('') || '<p class="muted small">None.</p>'}
         ${RIVALS.filter(r => r.c === sel).map(r => `<div class="kv"><span>Crew based here</span><b>${r.name}</b></div>`).join('')}</div></div>`;
-    $$('.cty', el).forEach(p => p.onclick = () => { UI.mapSel = p.dataset.c; UI.refresh(); });
+    $$('.cn', el).forEach(p => p.onclick = () => { UI.mapSel = p.dataset.c; UI.refresh(); });
     $$('[data-t]', el).forEach(a => a.onclick = e => { e.preventDefault(); Browser.pending = 'site://' + a.dataset.t; UI.go('browser'); });
   },
 
   // ---------- MARKET ----------
   market(el, inBrowser){
     const cats = [...new Set(MARKET_ITEMS.map(i => i.cat))]; const mult = S.market.priceMult;
-    el.innerHTML = `<div class="ph"><div><h1>${inBrowser ? '⚑ ' : ''}Darknet Market</h1><p>Fictional vendors, fictional goods. Prices move with world events (currently <b class="${mult > 1.02 ? 'd' : mult < 0.98 ? 'g' : ''}">${Math.round(mult * 100)}%</b> of base).</p></div></div>
+    el.innerHTML = `<div class="ph"><div><h1>${inBrowser ? '⚑ ' : ''}Darknet Market</h1><p>Gear that makes hacking easier. Prices now <b class="${mult > 1.02 ? 'd' : mult < 0.98 ? 'g' : ''}">${Math.round(mult * 100)}%</b> of normal.</p></div></div>
       ${cats.map(cat => `<h3 class="muted" style="font-size:13px;margin:16px 0 8px">${cat.toUpperCase()}</h3><div class="grid g3">${MARKET_ITEMS.filter(i => i.cat === cat).map(i => { const own = S.inv.includes(i.id), lock = S.player.level < i.lvl;
         return `<div class="card"><div class="row"><b>${i.name}</b><span class="sp"></span><span class="tag ${i.rarity === 'Legendary' || i.rarity === 'Epic' ? 'w' : i.rarity === 'Rare' ? 'b' : ''}">${i.rarity}</span></div><p class="small muted">${i.desc}</p><div class="kv"><span>Quality</span><b>${'★'.repeat(i.q)}${'☆'.repeat(5 - i.q)}</b></div><div class="kv"><span>Requires</span><b class="${lock ? 'd' : ''}">LV ${i.lvl}</b></div>
           <button class="btn ${own ? '' : 'pri'} sm" data-buy="${i.id}" ${own || lock ? 'disabled' : ''} style="margin-top:8px">${own ? 'Owned ✓' : lock ? 'Locked' : 'Buy · ' + fmt(Market.price(i))}</button></div>`; }).join('')}</div>`).join('')}
@@ -163,7 +167,7 @@ const Pages = {
 
   // ---------- RESEARCH ----------
   research(el){
-    el.innerHTML = `<div class="ph"><div><h1>Research Lab</h1><p>Invest credits and days into fictional technology. Slots: ${S.research.active.length}/${Research.maxSlots()} (org level 5 unlocks a second).</p></div></div>
+    el.innerHTML = `<div class="ph"><div><h1>Research Lab</h1><p>Pay once, wait a few days, get a permanent bonus.</p></div></div>
       ${S.research.active.length ? `<div class="card" style="margin-bottom:14px"><h3>In progress</h3>${S.research.active.map(a => { const r = RESEARCH.find(x => x.id === a.id); return `<div class="kv"><span>${r.name}</span><b class="mono">${a.left} day(s) left</b></div>${pct((1 - a.left / r.days) * 100, 'b')}`; }).join('')}</div>` : ''}
       <div class="grid g3">${RESEARCH.map(r => { const done = S.research.done.includes(r.id), run = S.research.active.find(a => a.id === r.id), lock = S.player.level < r.lvl;
         return `<div class="card"><div class="muted small">${r.cat}</div><b>${r.name}</b><p class="small muted">${r.desc}</p><div class="kv"><span>Cost</span><b class="mono">${fmt(r.cost)}</b></div><div class="kv"><span>Duration</span><b>${r.days} days</b></div><div class="kv"><span>Requires</span><b class="${lock ? 'd' : ''}">LV ${r.lvl}</b></div>
@@ -175,11 +179,11 @@ const Pages = {
   finance(el){
     const inc = S.ledger.filter(l => l.a > 0 && S.day - l.d < 30).reduce((a, l) => a + l.a, 0);
     const exp = S.ledger.filter(l => l.a < 0 && S.day - l.d < 30).reduce((a, l) => a + l.a, 0);
-    el.innerHTML = `<div class="ph"><div><h1>Finance</h1><p>All money is fictional in-game currency (₵).</p></div></div>
+    el.innerHTML = `<div class="ph"><div><h1>Finance</h1><p>Your money, costs, and a crypto exchange.</p></div></div>
       <div class="grid g4"><div class="card stat"><span>Current balance</span><b class="${S.money < 0 ? 'd' : 'g'}">${fmt(S.money)}</b></div><div class="card stat"><span>Income (30 days)</span><b class="g">${fmt(inc)}</b></div><div class="card stat"><span>Expenses (30 days)</span><b class="d">${fmt(exp)}</b></div><div class="card stat"><span>Token portfolio</span><b class="bl">${fmt(Market.value())}</b></div></div>
       <div class="grid g2" style="margin-top:14px"><div class="card"><h3>Running costs</h3>${[['Salaries / month', fmt(Recruit.payroll())], ['Headquarters / month', fmt(HQS[S.hq].upkeep * 30)], ['Research in progress', S.research.active.length + ' project(s)'], ['Equipment owned', S.inv.length + ' item(s)'], ['Daily burn', fmt(dailyCosts())], ['Weekly ' + (isGood() ? 'government retainer' : 'informant income'), '≈ ' + fmt(isGood() ? 400 + S.rep.trust * 60 : 300 + S.rep.influence * 70)]].map(([k, v]) => `<div class="kv"><span>${k}</span><b class="mono">${v}</b></div>`).join('')}</div>
         <div class="card"><h3>Ledger</h3><div class="feed">${S.ledger.slice(0, 40).map(l => `<div><em>D${l.d}</em><span class="sp">${esc(l.t)}</span><b class="mono ${l.a < 0 ? 'd' : 'g'}">${fmt(l.a)}</b></div>`).join('')}</div></div></div>
-      <div class="card" style="margin-top:14px"><h3>CORALVAULT EXCHANGE · fictional tokens</h3><div class="scroll"><table class="tbl"><thead><tr><th>Token</th><th>Price</th><th>Trend</th><th>Held</th><th>Trade</th></tr></thead><tbody>${TOKENS.map(t => { const m = S.market.tokens[t.sym]; const ch = (m.p / m.h[Math.max(0, m.h.length - 10)] - 1) * 100;
+      <div class="card" style="margin-top:14px"><h3>BINANSE EXCHANGE · game tokens</h3><div class="scroll"><table class="tbl"><thead><tr><th>Token</th><th>Price</th><th>Trend</th><th>Held</th><th>Trade</th></tr></thead><tbody>${TOKENS.map(t => { const m = S.market.tokens[t.sym]; const ch = (m.p / m.h[Math.max(0, m.h.length - 10)] - 1) * 100;
         return `<tr><td><b class="mono">${t.sym}</b><div class="muted small">${t.name}</div></td><td class="mono">${m.p < 10 ? m.p.toFixed(3) : m.p.toFixed(2)}<div class="small ${ch >= 0 ? 'g' : 'd'}">${ch >= 0 ? '+' : ''}${ch.toFixed(1)}%</div></td><td style="width:160px">${this.spark(m.h, ch >= 0)}</td><td class="mono">${(S.market.hold[t.sym] || 0)}</td>
           <td><div class="row" style="gap:4px;flex-wrap:nowrap"><input class="inp mono" type="number" min="1" value="${m.p > 100 ? 1 : m.p > 5 ? 20 : 1000}" data-q="${t.sym}" style="width:96px" aria-label="Quantity"><button class="btn sm pri" data-tb="${t.sym}">Buy</button><button class="btn sm dan" data-ts="${t.sym}">Sell</button></div></td></tr>`; }).join('')}</tbody></table></div><p class="muted small">Prices are driven by the game's own economic engine and world events. Nothing here touches a real exchange.</p></div>`;
     const q = s => Math.floor(+$(`[data-q="${s}"]`, el).value);
@@ -193,7 +197,7 @@ const Pages = {
     let sel = UI.commSel && S.comms.find(m => m.id === UI.commSel) ? UI.commSel : S.comms[0]?.id;
     const draw = () => {
       const m = S.comms.find(x => x.id === sel); if (m && !m.read) { m.read = true; UI.drawNav(); }
-      el.innerHTML = `<div class="ph"><div><h1>Communications</h1><p>Secure messages from your team, clients, rivals and anonymous sources.</p></div><span class="sp"></span><button class="btn sm" id="markall">Mark all read</button></div>
+      el.innerHTML = `<div class="ph"><div><h1>Communications</h1><p>Messages from your boss, crew and rivals. Some need an answer.</p></div><span class="sp"></span><button class="btn sm" id="markall">Mark all read</button></div>
         <div class="comms"><div class="inbox">${S.comms.map(x => `<div class="msg ${x.id === sel ? 'on' : ''} ${x.read ? '' : 'unread'}" data-id="${x.id}"><div class="row"><b>${esc(x.from)}</b><span class="sp"></span><span class="tag">${x.tag || ''}</span></div><div class="small">${esc(x.subject)}</div><p>${esc(x.body)}</p></div>`).join('') || '<p class="muted" style="padding:14px">No messages.</p>'}</div>
         <div class="thread">${m ? `<div class="muted small mono">DAY ${m.d} · ${esc((m.tag || '').toUpperCase())}</div><h2 style="margin:4px 0 12px">${esc(m.subject)}</h2><div class="muted small">${esc(m.from)}</div><div class="bubble">${esc(m.body)}</div>
           ${m.choices ? (m.resolved !== undefined ? `<div class="bubble me">${esc(m.choices[m.resolved].l)}</div>${m.replyText ? `<div class="bubble">${esc(m.replyText)}</div>` : ''}` : `<div class="row" style="margin-top:14px">${m.choices.map((c, i) => `<button class="btn blue" data-ch="${i}">${esc(c.l)}</button>`).join('')}</div>`) : ''}
@@ -208,7 +212,7 @@ const Pages = {
 
   // ---------- RIVALS ----------
   rivals(el){
-    el.innerHTML = `<div class="ph"><div><h1>Rival Organizations</h1><p>Ten crews act on their own every day. Compete, negotiate, trade intel or form alliances.</p></div></div>
+    el.innerHTML = `<div class="ph"><div><h1>Rival Organizations</h1><p>Other hacker crews. Make friends or enemies.</p></div></div>
       <div class="grid g2">${RIVALS.map(r => { const w = S.world.rivals[r.id]; const rel = Math.round(w.rel);
         return `<div class="card"><div class="row"><div class="ava" style="color:${r.color}">${r.glyph}</div><div class="sp"><b>${r.name}</b>${w.ally ? ' <span class="tag g">ALLY</span>' : ''}<div class="muted small">${r.type} · ${COUNTRY[r.c].name} · ${r.spec}</div></div><div style="text-align:right"><div class="mono ${rel >= 30 ? 'g' : rel <= -30 ? 'd' : ''}">${rel >= 0 ? '+' : ''}${rel}</div><div class="muted small">relation</div></div></div>
           <div class="grid g3" style="gap:8px;margin:10px 0;font-size:12px"><div><span class="muted">Reputation ${Math.round(w.rep)}</span>${pct(w.rep, 'w')}</div><div><span class="muted">Size ${w.known ? Math.round(w.size) : '??'}</span>${pct(w.known ? w.size : 0, 'b')}</div><div><span class="muted">Leader</span><div>${w.known ? r.leader : '<i class="muted">unknown</i>'}</div></div></div>
@@ -269,11 +273,11 @@ const Op = {
     this.drawMap(m.ch.length, 0);
     log(`> initializing simulated operation "${m.name}"`); log(`> approach: ${ap.name} · team: ${team.length ? team.map(id => S.employees.find(e => e.id === id)?.alias).join(', ') : 'solo'}`, 'b');
     if (!m.arcade) log(`> intel on target: ${intelLevel(m.target)}/3 · HQ bonus +${hqBonus()}`, 'm');
-    const ctxFor = type => { const skId = CH_INFO[type].sk; const sk = Math.max(S.player.skills[skId], ...m.sk.map(s => S.player.skills[s] * 0.5)); return {diff:m.diff, skill:S.player.skills[skId], time:ap.time * (1 + sk * 0.06) * (S.player.personality === 'methodical' ? 1.15 : 1) * (1 + eff('time')), sfx:k => Sound.play(k)}; };
+    const ctxFor = type => { const skId = CH_INFO[type].sk; const sk = Math.max(S.player.skills[skId], ...m.sk.map(s => S.player.skills[s] * 0.5)); return {diff:m.diff, target:TARGET[m.target].name, skill:S.player.skills[skId], time:ap.time * (1 + sk * 0.06) * (S.player.personality === 'methodical' ? 1.15 : 1) * (1 + eff('time')), sfx:k => Sound.play(k)}; };
     const next = () => {
       if (i >= m.ch.length) return finish();
       const type = m.ch[i], info = CH_INFO[type];
-      $('#chal').innerHTML = `<div class="result"><div class="muted mono small">STAGE ${i + 1} OF ${m.ch.length}</div><div style="font-size:42px;margin:10px 0;color:var(--b)">${info.icon}</div><h2>${info.name}</h2><p class="muted">${info.brief}</p><p class="small muted">Linked skill: ${SKILL[info.sk].name} (LV ${S.player.skills[info.sk]})</p><button class="btn pri big" id="begin">Begin stage (Enter)</button></div>`;
+      $('#chal').innerHTML = `<div class="result"><div class="muted mono small">STAGE ${i + 1} / ${m.ch.length}</div><div style="font-size:48px;margin:10px 0;color:var(--b)">${info.icon}</div><h2>${type === 'breach' ? (isGood() ? 'Counter-hack' : 'Hack in') : info.name}</h2><p class="muted" style="font-size:16px">${info.brief}</p><button class="btn pri big" id="begin">GO (Enter)</button></div>`;
       const go = () => { window.removeEventListener('keydown', ek); log(`> stage ${i + 1}: ${info.name.toLowerCase()} ...`); clean = Challenges[type]($('#chal'), ctxFor(type), (s, note) => { clean = null; scores.push(s); log(`  ${s >= 70 ? '✓' : s >= 45 ? '~' : '✕'} ${info.name}: ${s}/100 (${note})`, s >= 70 ? 'g' : s >= 45 ? 'w' : 'd'); S.stats.challenges++; this.drawMap(m.ch.length, i + 1, s); i++; setTimeout(next, 700); }); };
       const ek = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
       window.addEventListener('keydown', ek); $('#begin').onclick = go; this.cleanStage = () => window.removeEventListener('keydown', ek);
@@ -310,3 +314,13 @@ const Op = {
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${bg}${lines}${packet}${ns}<text x="12" y="20" font-size="10" font-family="JetBrains Mono" fill="#8190A3">SIMULATED NETWORK MAP · ${done > n ? 'COMPLETE' : 'LAYER ' + Math.min(done + 1, n) + '/' + n}</text></svg>`;
   }
 };
+
+function nextStep(){
+  const go = p => () => UI.go(p);
+  if (S.stats.ok + S.stats.partial + S.stats.fail === 0) return ['Do your first hack: open Missions and pick an easy job.', 'Missions', go('missions')];
+  if (S.player.sp > 0) return [`You have ${S.player.sp} skill point(s). Spend them.`, 'Skills', go('skills')];
+  if (Comms.unread()) return ['You have unread messages.', 'Messages', go('comms')];
+  if (!S.employees.length && S.money >= 8000) return ['Hire your first hacker to help on missions.', 'Hire', go('recruitment')];
+  if (!S.inv.length && S.money >= 12000) return ['Buy gear in the Darknet Market for better scores.', 'Market', go('market')];
+  return ['Take a harder mission for bigger money.', 'Missions', go('missions')];
+}

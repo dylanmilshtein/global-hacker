@@ -36,9 +36,10 @@ function confirmBox(title, body, okLabel, onOk, danger){ const m = modal(`<h2>${
 function act(err, okMsg){ if (err) { toast(err, 'danger'); Sound.play('err'); return false; } if (okMsg) toast(okMsg, 'ok'); Sound.play('ok'); UI.refresh(); return true; }
 
 const NAV = [
-  ['dashboard','Dashboard','⌂'],['browser','Hacker Browser','◎'],['terminal','Terminal','>_'],['missions','Missions','◆'],['organization','Organization','⬢'],
-  ['recruitment','Recruitment','⊕'],['intelligence','Intelligence','◉'],['map','Global Map','◍'],['market','Darknet Market','⚑'],['research','Research Lab','⚗'],
-  ['finance','Finance','₵'],['comms','Communications','✉'],['rivals','Rival Organizations','☠'],['skills','Skill Tree','✦'],['options','Settings','⚙']
+  ['PLAY'],['dashboard','Home','⌂'],['missions','Missions','◆'],['browser','Hacker Browser','◎'],['terminal','Terminal','>_'],['skills','Skills','✦'],
+  ['GROW'],['recruitment','Hire hackers','⊕'],['organization','Headquarters','⬢'],['market','Darknet Market','⚑'],['research','Research','⚗'],['finance','Money & Crypto','₵'],
+  ['WORLD'],['map','World Map','◍'],['intelligence','Targets','◉'],['rivals','Rival Crews','☠'],['comms','Messages','✉'],
+  [''],['options','Settings','⚙']
 ];
 
 const UI = {
@@ -50,7 +51,7 @@ const UI = {
   },
   drawNav(){
     const unread = Comms.unread();
-    $('#nav').innerHTML = NAV.map(([id, l, ic]) => `<button data-p="${id}" class="${this.page === id ? 'on' : ''}" title="${l}"><span class="ic">${ic}</span><span class="lb">${l}</span>${id === 'comms' && unread ? `<span class="badge">${unread}</span>` : ''}${id === 'missions' && S.missions.length ? `<span class="badge" style="background:#1d3a2f;color:var(--g)">${S.missions.length}</span>` : ''}</button>`).join('') +
+    $('#nav').innerHTML = NAV.map(([id, l, ic]) => !l ? `<div class="navsec">${id}</div>` : `<button data-p="${id}" class="${this.page === id ? 'on' : ''}" title="${l}"><span class="ic">${ic}</span><span class="lb">${l}</span>${id === 'comms' && unread ? `<span class="badge">${unread}</span>` : ''}${id === 'missions' && S.missions.length ? `<span class="badge" style="background:#1d3a2f;color:var(--g)">${S.missions.length}</span>` : ''}</button>`).join('') +
       `<div class="pcard2"><div class="ava" style="color:${S.player.logo.color}">${S.player.avatar}</div><div class="pt"><b style="font-size:13px">${esc(S.player.alias)}</b><div class="muted small">LV ${S.player.level} · ${rankName()}</div></div></div>`;
     $$('#nav button').forEach(b => b.onclick = () => this.go(b.dataset.p));
   },

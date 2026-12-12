@@ -13,17 +13,17 @@ let S = null; // the one game state
 
 // ---------- SaveManager ----------
 const SaveManager = {
-  KEY:'globalhacker.slot.', SLOTS:3,
+  KEY:'globalhacker2.slot.', SLOTS:3,
   ok(){ try { localStorage.setItem('gh.t', '1'); localStorage.removeItem('gh.t'); return true; } catch(e){ return false; } },
   meta(i){ try { const r = localStorage.getItem(this.KEY + i); if (!r) return null; const s = JSON.parse(r); return {alias:s.player.alias, org:s.player.org, campaign:s.player.campaign, level:s.player.level, day:s.day, money:s.money, saved:s.savedAt, auto:s.lastAuto}; } catch(e){ return null; } },
   save(i = S.slot, auto = false){
     if (!S) return false; S.slot = i; S.savedAt = Date.now(); if (auto) S.lastAuto = true; else S.lastAuto = false;
-    try { localStorage.setItem(this.KEY + i, JSON.stringify(S)); localStorage.setItem('globalhacker.last', String(i)); Bus.emit('saved', {auto}); return true; }
+    try { localStorage.setItem(this.KEY + i, JSON.stringify(S)); localStorage.setItem('globalhacker2.last', String(i)); Bus.emit('saved', {auto}); return true; }
     catch(e){ Bus.emit('toast', {t:'Save failed: browser storage unavailable. Use Export in Settings.', k:'danger'}); return false; }
   },
-  load(i){ try { const r = localStorage.getItem(this.KEY + i); if (!r) return false; S = migrate(JSON.parse(r)); S.slot = i; localStorage.setItem('globalhacker.last', String(i)); return true; } catch(e){ return false; } },
+  load(i){ try { const r = localStorage.getItem(this.KEY + i); if (!r) return false; S = migrate(JSON.parse(r)); S.slot = i; localStorage.setItem('globalhacker2.last', String(i)); return true; } catch(e){ return false; } },
   del(i){ try { localStorage.removeItem(this.KEY + i); } catch(e){} },
-  last(){ try { const v = localStorage.getItem('globalhacker.last'); return v === null ? null : +v; } catch(e){ return null; } },
+  last(){ try { const v = localStorage.getItem('globalhacker2.last'); return v === null ? null : +v; } catch(e){ return null; } },
   exportCode(){ return btoa(unescape(encodeURIComponent(JSON.stringify(S)))); },
   importCode(code, slot){ const s = JSON.parse(decodeURIComponent(escape(atob(code.trim())))); if (!s.player || !s.v) throw new Error('bad'); S = migrate(s); S.slot = slot; this.save(slot); }
 };
@@ -61,7 +61,7 @@ function newGame(o){
   log(`${o.alias} came online in ${o.city}, ${c.name}.`);
   ledger('Starting capital', S.money);
   Comms.welcome();
-  addNews('Nexus Wire', `Markets open steady in ${c.name}; analysts watch rising tension between blocs.`);
+  addNews('CNM News', `Markets open steady in ${c.name}; analysts watch rising tension between blocs.`);
   return g;
 }
 
@@ -146,7 +146,7 @@ function genMission(opts = {}){
   const base = (2500 + target.imp * 1800) * (0.6 + diff * 0.45) * (tpl.big ? 2.2 : 1) * (1 + lvl * 0.06);
   const m = {
     id:uid(), tpl:MISSION_TEMPLATES[side].indexOf(tpl), cat:tpl.cat, name:tpl.name.replace('{T}', target.name), desc:tpl.desc.replace(/\{T\}/g, target.name),
-    target:target.id, issuer:issuerTpl.replace('{C}', homeC), diff, ch:shuffle(tpl.ch).slice(0, tpl.big ? 4 : 3), sk:tpl.sk,
+    target:target.id, issuer:issuerTpl.replace('{C}', homeC), diff, ch:(() => { const x = shuffle(tpl.ch); return tpl.big || diff >= 5 ? ['breach', x[0], 'breach'] : diff >= 3 ? ['breach', x[0]] : ['breach']; })(), sk:tpl.sk,
     hours:ri(2, 6) * (tpl.big ? 3 : 1), reward:Math.round(base / 100) * 100, xp:Math.round(60 + diff * 35 + (tpl.big ? 80 : 0)),
     expires:S.day + ri(4, 9), story:opts.story || null, special:opts.special || null
   };
@@ -208,14 +208,14 @@ function resolveMission(m, scores, approach, team){
   S.done.length = Math.min(S.done.length, 50);
   S.missions = S.missions.filter(x => x.id !== m.id);
   log(`Mission "${m.name}" ${outcome.toUpperCase()} (score ${final}).`);
-  addNews(pick(['Nexus Wire','Rimah News Network','Le Courant']), newsForOutcome(m, outcome));
+  addNews(pick(['CNM News','BBZ News','Darknet chatter']), newsForOutcome(m, outcome));
   if (m.story) Story.advance(m, outcome);
   refreshMissions(true); checkAch();
   return {final, avg:Math.round(avg), teamBonus:Math.round(teamBonus), intelB, outcome, money, xp:Math.round(xp), changes};
 }
 function newsForOutcome(m, o){
   const t = TARGET[m.target];
-  if (isGood()) return o === 'fail' ? `${t.name} confirms a simulated security incident; officials under pressure.` : `Authorities say an attempted intrusion at ${t.name} was contained.`;
+  if (isGood()) return o === 'fail' ? `${t.name} confirms a security incident; officials under pressure.` : `Authorities say an attempted intrusion at ${t.name} was contained.`;
   return o === 'fail' ? `${t.name} thwarts an intrusion attempt; investigators chase a new crew.` : `${t.name} investigating "irregularities". An unknown crew is suspected.`;
 }
 // delegation: team runs the op over days, no challenges
@@ -322,7 +322,7 @@ const NPC = {
 const Story = {
   start(){
     if (S.storyFlags.ghost) return; S.storyFlags.ghost = 1;
-    const m = genMission({story:'ghost1'}); m.name = 'The Ghost Network, part 1: Echoes'; m.desc = `Matching signatures turned up at ${TARGET[m.target].name} and two other targets in different countries. Someone is building something. Find out who.`; m.reward = Math.round(m.reward * 1.4); m.expires = S.day + 12; m.ch = ['anomaly', 'pattern', 'cipher'];
+    const m = genMission({story:'ghost1'}); m.name = 'The Ghost Network, part 1: Echoes'; m.desc = `Matching signatures turned up at ${TARGET[m.target].name} and two other targets in different countries. Someone is building something. Find out who.`; m.reward = Math.round(m.reward * 1.4); m.expires = S.day + 12; m.ch = ['breach', 'pattern', 'breach'];
     S.missions.unshift(m);
     this.msg('The Ghost Network', `Three unrelated organizations, three countries, one shared fingerprint. ${isGood() ? 'The Director wants this run down quietly.' : 'Somebody\'s muscling into our territory, and nobody knows their name.'} Story contract added to your board.`);
   },

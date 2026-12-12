@@ -1,16 +1,55 @@
 // ===== GLOBAL HACKER :: mission challenges (skill puzzles, all fictional) =====
 // Each challenge: run(el, ctx, done(score 0-100, note)). ctx = {diff, skill, time, target, sfx}
 const CH_INFO = {
-  sequence:{name:'Keystroke injection', sk:'ops', icon:'⌨', brief:'Type each glyph sequence exactly before the timer runs out.'},
-  cipher:{name:'Cipher break', sk:'cry', icon:'⚿', brief:'Decode the shifted keyword. The shift is hidden in the intercept.'},
-  anomaly:{name:'Log forensics', sk:'for', icon:'⌕', brief:'Find the single log row that matches the intel profile.'},
-  pattern:{name:'Signature match', sk:'mal', icon:'▦', brief:'Find every cell that matches the hostile signature.'},
-  lock:{name:'Barrier lock', sk:'cry', icon:'⛓', brief:'Crack the 4-digit barrier code. Feedback after each try.'},
-  route:{name:'Network routing', sk:'net', icon:'⌬', brief:'Route from ENTRY to CORE through the quietest nodes.'},
-  timing:{name:'Firewall window', sk:'def', icon:'◎', brief:'Hit SPACE when the scanner sits inside the open window.'},
-  select:{name:'Target identification', sk:'soc', icon:'◉', brief:'Pick the profile that matches every intel clue.'}
+  breach:{name:'Hack', sk:'net', icon:'⌨', brief:'Smash any keys to hack in. Block the trace alerts.'},
+  sequence:{name:'Code injection', sk:'ops', icon:'⌘', brief:'Type the letters shown. Fast.'},
+  cipher:{name:'Cipher break', sk:'cry', icon:'⚿', brief:'Shift each letter back to read the password.'},
+  anomaly:{name:'Log forensics', sk:'for', icon:'⌕', brief:'Click the one suspicious log line.'},
+  pattern:{name:'Signature match', sk:'mal', icon:'▦', brief:'Click every box that matches the virus.'},
+  lock:{name:'Barrier lock', sk:'cry', icon:'⛓', brief:'Guess the 4-digit code.'},
+  route:{name:'Network routing', sk:'net', icon:'⌬', brief:'Pick a path with low numbers.'},
+  timing:{name:'Firewall window', sk:'def', icon:'◎', brief:'Press SPACE inside the green zone.'},
+  select:{name:'Target identification', sk:'soc', icon:'◉', brief:'Pick the person who matches all clues.'}
 };
+const isEvil = () => S.player.campaign === 'evil';
 const Challenges = {
+
+  // MAIN HACK: any key = code + progress. Trace alerts demand one specific key fast.
+  breach(el, ctx, done){
+    const T = ctx.target || 'TARGET'; const host = T.toLowerCase().replace(/[^a-z]/g, '').slice(0, 10) + '.net';
+    const lines = [`$ connect ${host}`, `>> handshake ${host}:443 ... OK`, `$ ./crack --target "${T}"`, `for (i = 0; i < firewall.layers; i++) bypass(layer[i]);`, `>> layer bypassed`, `$ inject --payload ghost.bin`, `uint8_t key[32] = { 0x7f, 0x3a, 0x1c, 0x08, 0xee, 0x21 };`, `>> decrypting vault ... ████░░░░`, `while (!root) { escalate(); }`, `>> access level: ADMIN`, `$ download /vault/${host.split('.')[0]}_records.db`, `SELECT * FROM accounts WHERE balance > 1000000;`, `>> 4,096 rows`, `$ rm -rf /logs/trace_*`, `>> covering tracks ... done`, `if (alarm.triggered) alarm.silence();`, `$ tunnel --hop 7 --mask random`, `>> proxy chain: 7 hops`, `function ghost(){ return mask(identity); }`, `>> encryption: broken`].join('\n') + '\n';
+    const need = Math.round(55 + ctx.diff * 18); const secs = (14 + ctx.diff * 4) * ctx.time;
+    const stages = ['Bypassing firewall', 'Cracking encryption', 'Getting admin access', isEvil() ? 'Stealing the data' : 'Locking them out'];
+    el.innerHTML = `<div class="chead"><span class="cicon">⌨</span><div><h3>${isEvil() ? 'HACK IN' : 'COUNTER-HACK'}</h3><p>Smash any keys. When a red alert pops up, press that key fast.</p></div><div class="cdiff">${'▮'.repeat(ctx.diff)}${'▯'.repeat(5 - ctx.diff)}</div></div>
+      <div class="ctimer"><i></i><b></b></div>
+      <div class="hackscr"><pre class="hackout"></pre><div class="alert" hidden></div><div class="hackhint">TYPE ANYTHING ⌨</div></div>
+      <div class="hackbars"><div><span class="hst">${stages[0]}</span><b class="hp g">0%</b></div><div class="bar"><i class="pbarfill" style="width:0"></i></div>
+      <div style="margin-top:8px"><span>Trace</span><b class="ht d">0%</b></div><div class="bar d"><i class="tbarfill" style="width:0"></i></div></div>
+      <button class="btn pri big tapbtn">TAP TO HACK</button>`;
+    const out = el.querySelector('.hackout'), al = el.querySelector('.alert'), hint = el.querySelector('.hackhint');
+    let prog = 0, trace = 0, pos = Math.floor(Math.random() * 200), keys = 0, alertKey = null, alertT = null, nextAlert = ri(14, 22), blocked = 0, missed = 0, over = false;
+    const keysPool = 'ASDFGHJKLQWERTYUIOPZXCVBNM';
+    const draw = () => { const p = Math.min(100, prog / need * 100); el.querySelector('.pbarfill').style.width = p + '%'; el.querySelector('.hp').textContent = Math.floor(p) + '%'; el.querySelector('.hst').textContent = stages[Math.min(3, Math.floor(p / 25))]; el.querySelector('.tbarfill').style.width = trace + '%'; el.querySelector('.ht').textContent = Math.round(trace) + '%'; };
+    const end = () => { if (over) return; over = true; tm.stop(); clearTimeout(alertT); window.removeEventListener('keydown', key); const p = Math.min(1, prog / need);
+      const s = Math.round(clamp(p * 75 + (1 - trace / 100) * 20 + (p >= 1 ? tm.left() / secs * 15 : 0) + blocked * 2, 0, 100)); out.textContent += p >= 1 ? '\n>> ACCESS GRANTED ✓\n' : trace >= 100 ? '\n>> TRACED. CONNECTION CUT ✕\n' : '\n>> TIME OUT ✕\n'; out.scrollTop = out.scrollHeight; done(s, `${Math.floor(p * 100)}% hacked · ${blocked} alerts blocked · ${missed} missed`); };
+    const fireAlert = () => { alertKey = pick(keysPool.split('')); al.hidden = false; al.innerHTML = `⚠ TRACE ALERT! PRESS <b>${alertKey}</b>`; ctx.sfx('err'); const win = (1700 + ctx.skill * 150) * Math.max(0.8, ctx.time);
+      alertT = setTimeout(() => { if (!alertKey) return; alertKey = null; al.hidden = true; missed++; trace = Math.min(100, trace + 22 + ctx.diff * 3); el.querySelector('.hackscr').classList.add('shake'); setTimeout(() => el.querySelector('.hackscr')?.classList.remove('shake'), 300); draw(); if (trace >= 100) end(); }, win); };
+    const press = k => {
+      if (over) return;
+      if (alertKey) { if (k && k.toUpperCase() === alertKey) { clearTimeout(alertT); alertKey = null; al.hidden = true; blocked++; ctx.sfx('ok'); out.textContent += `\n>> trace blocked ✓\n`; nextAlert = keys + ri(12, 22); } return; }
+      hint.hidden = true; keys++;
+      const n = ri(4, 9); out.textContent += lines.substr(pos % lines.length, n); pos += n;
+      if (out.textContent.length > 4000) out.textContent = out.textContent.slice(-3000);
+      out.scrollTop = out.scrollHeight; prog++; if (keys % 2) ctx.sfx('key');
+      if (keys >= nextAlert && prog < need) fireAlert();
+      draw(); if (prog >= need) { ctx.sfx('ok'); end(); }
+    };
+    const key = e => { if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 && e.key !== 'Enter' && e.key !== 'Backspace') return; e.preventDefault(); press(e.key.length === 1 ? e.key : ''); };
+    window.addEventListener('keydown', key);
+    el.querySelector('.tapbtn').onclick = () => press('#'); al.onclick = () => press(alertKey);
+    const tm = this.timer(el, secs, end); draw();
+    return () => { over = true; tm.stop(); clearTimeout(alertT); window.removeEventListener('keydown', key); };
+  },
   timer(el, secs, onEnd){
     const bar = el.querySelector('.ctimer i'), lab = el.querySelector('.ctimer b');
     const t0 = performance.now(); let dead = false;
@@ -167,8 +206,8 @@ const Challenges = {
     // decoys share 2 of 3 clues
     profs.slice(1, 3).forEach((p, i) => { p.role = ans.role; if (i === 0) { p.habit = ans.habit; if (p.site === ans.site) p.site = sites[(sites.indexOf(ans.site) + 1) % 4]; } else { p.site = ans.site; if (p.habit === ans.habit) p.habit = habits[(habits.indexOf(ans.habit) + 1) % habits.length]; } });
     const list = shuffle(profs); const secs = (40 + list.length * 5) * ctx.time;
-    const isEvil = S.player.campaign === 'evil';
-    el.innerHTML = this.head('select', ctx, `<div class="intelbox"><b>${isEvil ? 'Who is the likely inside contact' : 'Who is the likely insider'}?</b> Clues: role is <b>${ans.role}</b> · works at <b>${ans.site}</b> · ${ans.habit}.</div><div class="cards">${list.map((p, i) => `<button class="pcard" data-i="${i}"><b>${p.name}</b><span>${p.role}</span><span>${p.site} · ${p.yrs} yrs</span><em>${p.habit}</em></button>`).join('')}</div><p class="fb small"></p>`);
+    const isEvilC = isEvil();
+    el.innerHTML = this.head('select', ctx, `<div class="intelbox"><b>${isEvilC ? 'Who is the likely inside contact' : 'Who is the likely insider'}?</b> Clues: role is <b>${ans.role}</b> · works at <b>${ans.site}</b> · ${ans.habit}.</div><div class="cards">${list.map((p, i) => `<button class="pcard" data-i="${i}"><b>${p.name}</b><span>${p.role}</span><span>${p.site} · ${p.yrs} yrs</span><em>${p.habit}</em></button>`).join('')}</div><p class="fb small"></p>`);
     let wrong = 0; const end = s => { tm.stop(); done(s, `${wrong} wrong`); };
     el.querySelectorAll('.pcard').forEach(b => b.onclick = () => { const p = list[+b.dataset.i]; if (p === ans) { b.classList.add('hit'); ctx.sfx('ok'); setTimeout(() => end(Math.round(clamp(60 + tm.left() / secs * 40 - wrong * 25, 10, 100))), 350); } else { wrong++; b.classList.add('miss'); b.disabled = true; ctx.sfx('err'); el.querySelector('.fb').textContent = '✕ Does not match all clues.'; if (wrong >= 2) end(10); } });
     const tm = this.timer(el, secs, () => end(0));
